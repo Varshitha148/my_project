@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+        #container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 85%;
+            margin: auto;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .alert { background: red; }
+        .normal { background: green; }
+
+        button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        canvas {
+            background: #111827;
+            margin: 10px auto;
+            border-radius: 10px;
+            padding: 10px;
+            width: 80%;
+        }
+        
+        #recommendations{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:15px;
+    margin-top:15px;
+}
+
+.rec-card{
+
+    width:220px;
+    padding:15px;
+    border-radius:15px;
+    color:white;
+    font-size:17px;
+    font-weight:bold;
+    text-align:center;
+    box-shadow:0 5px 12px rgba(0,0,0,.35);
+    transition:.3s;
+}
+.rec-card:hover{
+    transform:scale(1.05);
+}
+    </style>
+</head>
+<body>
+<h1 id="title"></h1>
+<!-- LIVE DATA -->
+<div id="container">
+    <div class="card">🌡 <span id="tempLabel"></span>: <span id="temp"></span></div>
+    <div class="card">💨 <span id="ammoniaLabel"></span>: <span id="ammonia"></span></div>
+    <div class="card">💧 <span id="waterLabel"></span>: <span id="water"></span></div>
+    <div class="card">🌾 <span id="feedLabel"></span>: <span id="feed"></span></div>
+    <div class="card">🐔 <span id="deathLabel"></span>: <span id="dead"></span></div>
+    <div class="card">🥚 <span id="eggLabel"></span>: <span id="eggs"></span></div>
+    <div class="card">
+    <div class="card">
+    ☠️ <span id="mortalityLabel">Mortality Risk</span>:
+    <span id="mortality"></span>
+</div>
+<div class="card">
+    🏥 <span id="healthLabel">Farm Health</span>:
+    <span id="health"></span>%
+</div>
+<div class="card">
+    💰 <span id="incomeLabel">Income</span>:
+    ₹<span id="income"></span>
+</div>
+<div class="card">
+    📈 <span id="profitLabel">Profit</span>:
+    ₹<span id="profit"></span>
+</div>
+<div class="card">
+    🤖 <span id="recommendLabel">Recommendations</span>
+    <br><br>
+    <div id="recommendations">--</div>
+</div>
+</div>
+</div>
+<h3 id="status"></h3>
+<!-- 🔥 FAN + LIGHT STATUS -->
+<div class="card">🌀 <span id="fanLabel"></span>: <span id="fanStatus">--</span></div>
+<div class="card">💡 <span id="lightLabel"></span>: <span id="lightStatus">--</span></div>
+<!-- 🔥 CONTROL BUTTONS (ADDED ONLY, NOTHING REMOVED) -->
+<div>
+    <button id="fanOnBtn" onclick="controlFan('ON')"></button>
+    <button id="fanOffBtn" onclick="controlFan('OFF')"></button>
+
+    <button id="lightOnBtn" onclick="controlLight('ON')"></button>
+    <button id="lightOffBtn" onclick="controlLight('OFF')"></button>
+</div>
+<hr>
+<h2 id="weeklyTitle"></h2>
+<canvas id="tempChart"></canvas>
+<canvas id="ammoniaChart"></canvas>
+<canvas id="feedChart"></canvas>
+<canvas id="waterChart"></canvas>
+<canvas id="deathChart"></canvas>
+<canvas id="eggChart"></canvas>
+<script>
+let tempChart, ammoniaChart, feedChart, waterChart, deathChart, eggChart;
+/*---------------- LANGUAGE ----------------*/
+const lang = {
+    en: {
+        title: "Dashboard",
+        temp: "Temperature",
+        ammonia: "Ammonia",
+        water: "Water Level",
+        feed: "Feed Level",
+        death: "Dead Birds",
+        eggs: "Egg Production",
+        mortality: "Mortality Risk",
+    health: "Farm Health",
+    income: "Income",
+    profit: "Profit",
+        fan: "Fan Status",
+        light: "Light Status",
+        fanOn: "Fan ON",
+        fanOff: "Fan OFF",
+        lightOn: "Light ON",
+        lightOff: "Light OFF",
+        recommendations: "Recommendations",
+        weekly: "Weekly Report",
+        alert: "ALERT",
+        normal: "NORMAL",
+        days: "Day"
+    },
+    te: {
+        title: "డాష్‌బోర్డ్",
+        temp: "ఉష్ణోగ్రత",
+        ammonia: "అమ్మోనియా",
+        water: "నీటి స్థాయి",
+        feed: "ఆహార స్థాయి",
+        death: "చనిపోయిన కోళ్లు",
+        eggs: "గుడ్ల ఉత్పత్తి",
+        mortality: "మరణ ప్రమాదం",
+        health: "ఫారం ఆరోగ్యం",
+        income: "ఆదాయం",
+        profit: "లాభం",
+        fan: "ఫ్యాన్ స్థితి",
+        light: "లైట్ స్థితి",
+        fanOn: "ఫ్యాన్ ఆన్",
+        fanOff: "ఫ్యాన్ ఆఫ్",
+        lightOn: "లైట్ ఆన్",
+        lightOff: "లైట్ ఆఫ్",
+        recommendations: "స్మార్ట్ సూచనలు",
+        weekly: "వారపు నివేదిక",
+        alert: "హెచ్చరిక",
+        normal: "సాధారణం",
+        days: "రోజు"
+    }
+};
+/* ---------------- LANGUAGE APPLY ---------------- */
+function applyLanguage() {
+    const l = localStorage.getItem("lang") || "en";
+    document.getElementById("title").innerText = lang[l].title;
+    document.getElementById("tempLabel").innerText = lang[l].temp;
+    document.getElementById("ammoniaLabel").innerText = lang[l].ammonia;
+    document.getElementById("waterLabel").innerText = lang[l].water;
+    document.getElementById("feedLabel").innerText = lang[l].feed;
+    document.getElementById("deathLabel").innerText = lang[l].death;
+    document.getElementById("eggLabel").innerText = lang[l].eggs;
+    document.getElementById("mortalityLabel").innerText =
+    lang[l].mortality;
+document.getElementById("healthLabel").innerText =
+    lang[l].health;
+document.getElementById("incomeLabel").innerText =
+    lang[l].income;
+
+document.getElementById("profitLabel").innerText =
+    lang[l].profit;
+
+    document.getElementById("fanLabel").innerText = lang[l].fan;
+    document.getElementById("lightLabel").innerText = lang[l].light;
+
+    document.getElementById("weeklyTitle").innerText = lang[l].weekly;
+
+    // 🔥 BUTTONS FIX (MAIN ISSUE SOLVED)
+    document.getElementById("fanOnBtn").innerText = lang[l].fanOn;
+    document.getElementById("fanOffBtn").innerText = lang[l].fanOff;
+    document.getElementById("lightOnBtn").innerText = lang[l].lightOn;
+    document.getElementById("lightOffBtn").innerText = lang[l].lightOff;
+}
+/* ---------------- LIVE DATA ---------------- */
+async function loadData() {
+    const res = await fetch("http://localhost:5000/farm-status");
+    const data = await res.json();
+    const l = localStorage.getItem("lang") || "en";
+    // Live Values
+    document.getElementById("temp").innerText = data.temperature;
+    document.getElementById("ammonia").innerText = data.ammonia;
+    document.getElementById("water").innerText = data.water_level;
+    document.getElementById("feed").innerText = data.feed_level;
+    document.getElementById("dead").innerText = data.dead_hens || 0;
+    document.getElementById("eggs").innerText = data.egg_count || 0;
+    // Fan & Light
+    document.getElementById("fanStatus").innerText =
+        data.fan_status || "OFF";
+    document.getElementById("lightStatus").innerText =
+        data.light_status || "OFF";
+    // Farm Health
+    document.getElementById("health").innerText =
+        data.farm_health;
+    // Income
+    document.getElementById("income").innerText =
+        data.income;
+    // Profit
+    document.getElementById("profit").innerText =
+        data.profit;
+    // Mortality Translation
+    if (l === "te") {
+        if (data.mortality_risk === "HIGH")
+            document.getElementById("mortality").innerText = "అధికం";
+        else if (data.mortality_risk === "MEDIUM")
+            document.getElementById("mortality").innerText = "మధ్యస్థం";
+        else
+            document.getElementById("mortality").innerText = "తక్కువ";
+    } else {
+
+        document.getElementById("mortality").innerText =
+            data.mortality_risk;
+    }
+    // Status
+    if (data.dead_hens >= 3) {
+        document.getElementById("status").innerText =
+            lang[l].alert + " - High Mortality";
+        document.getElementById("status").className = "alert";
+    }
+    else if (
+        data.temperature > 35 ||
+        data.ammonia > 50
+    ) {
+        document.getElementById("status").innerText =
+            lang[l].alert;
+        document.getElementById("status").className = "alert";
+    }
+    else {
+        document.getElementById("status").innerText =
+            lang[l].normal;
+        document.getElementById("status").className = "normal";
+
+    }
+    // Colors
+    document.getElementById("mortality").style.color =
+        data.mortality_risk === "HIGH"
+            ? "red"
+            : data.mortality_risk === "MEDIUM"
+            ? "orange"
+            : "lightgreen";
+    document.getElementById("health").style.color =
+        data.farm_health >= 80
+            ? "lightgreen"
+            : data.farm_health >= 50
+            ? "orange"
+            : "red";
+    document.getElementById("profit").style.color =
+        data.profit > 0
+            ? "lightgreen"
+            : "red";
+            document.getElementById("recommendLabel").innerText =
+    lang[l].recommendations;
+    // Recommendations Translation
+    let recommendations = [...data.recommendations];
+    if (l === "te") {
+        recommendations = recommendations.map(r => {
+            if (r === "High Temperature")
+                return "🌡 ఉష్ణోగ్రత ఎక్కువగా ఉంది";
+            if (r === "Refill Water")
+                return "💧 నీటిని నింపండి";
+            if (r === "Refill Feed")
+                return "🌾 ఆహారాన్ని నింపండి";
+            if (r === "High Ammonia")
+                return "💨 అమ్మోనియా స్థాయి ఎక్కువగా ఉంది";
+            return r;
+        });
+    }
+
+    // Recommendation Cards
+
+    const recDiv = document.getElementById("recommendations");
+
+    recDiv.innerHTML = "";
+
+    recommendations.forEach(r => {
+
+        let bg = "#2563eb";
+        let icon = "✅";
+
+        if (r.includes("Temperature") || r.includes("ఉష్ణోగ్రత")) {
+
+            bg = "#ef4444";
+            icon = "🌡";
+
+        }
+
+        else if (r.includes("Water") || r.includes("నీటిని")) {
+
+            bg = "#3b82f6";
+            icon = "💧";
+
+        }
+
+        else if (r.includes("Feed") || r.includes("ఆహారాన్ని")) {
+
+            bg = "#22c55e";
+            icon = "🌾";
+
+        }
+
+        else if (r.includes("Ammonia") || r.includes("అమ్మోనియా")) {
+
+            bg = "#f97316";
+            icon = "💨";
+
+        }
+
+        recDiv.innerHTML += `
+            <div class="rec-card" style="background:${bg}">
+                <div style="font-size:40px">${icon}</div>
+                <br>
+                ${r}
+            </div>
+        `;
+
+    });
+
+}
+/* ---------------- CONTROLS ---------------- */
+async function controlFan(status) {
+    await fetch("http://localhost:5000/control/fan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+    });
+    loadData();
+}
+
+async function controlLight(status) {
+    await fetch("http://localhost:5000/control/light", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+    });
+    loadData();
+}
+
+/* ---------------- WEEKLY REPORT (NOT REMOVED) ---------------- */
+async function loadWeeklyReport() {
+    const l = localStorage.getItem("lang") || "en";
+    const response = await fetch("http://localhost:5000/weekly-report");
+    const result = await response.json();
+    const data = result.data;
+    const labels = data.map((_, i) => lang[l].days + " " + (i + 1));
+    const temp = data.map(d => d.temperature);
+    const ammonia = data.map(d => d.ammonia);
+    const feed = data.map(d => d.feed_level);
+    const water = data.map(d => d.water_level);
+    const dead = data.map(d => d.dead_hens || 0);
+    const eggs = data.map(d => d.egg_count || 0);
+    // remaining chart code same
+    if (tempChart) tempChart.destroy();
+    if (ammoniaChart) ammoniaChart.destroy();
+    if (feedChart) feedChart.destroy();
+    if (waterChart) waterChart.destroy();
+    if (deathChart) deathChart.destroy();
+    if (eggChart) eggChart.destroy();
+
+    tempChart = new Chart(document.getElementById("tempChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].temp, data: temp, borderColor: "red" }] }
+    });
+
+    ammoniaChart = new Chart(document.getElementById("ammoniaChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].ammonia, data: ammonia, borderColor: "blue" }] }
+    });
+    feedChart = new Chart(document.getElementById("feedChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].feed, data: feed, borderColor: "green" }] }
+    });
+    waterChart = new Chart(document.getElementById("waterChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].water, data: water, borderColor: "orange" }] }
+    });
+    deathChart = new Chart(document.getElementById("deathChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].death, data: dead, borderColor: "black" }] }
+    });
+    eggChart = new Chart(document.getElementById("eggChart"), {
+        type: "line",
+        data: { labels, datasets: [{ label: lang[l].eggs, data: eggs, borderColor: "gold" }] }
+    });
+}
+
+/* ---------------- INIT ---------------- */
+window.onload = () => {
+    applyLanguage();
+    loadData();
+    loadWeeklyReport();
+};
+
+setInterval(()=> {
+    loadData();
+    loadWeeklyReport();
+ }, 1000 );
+</script>
+</body>
+</html>

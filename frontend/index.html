@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Poultry</title>
+</head>
+<body>
+
+<h2>Add Farm</h2>
+
+<input type="text" id="farmName" placeholder="Farm Name">
+<input type="text" id="location" placeholder="Location">
+
+<button onclick="addFarm()">Add Farm</button>
+
+<h2>Farm List</h2>
+
+<button onclick="loadFarms()">Show Farms</button>
+
+<ul id="list"></ul>
+
+<script>
+
+const API = "http://localhost:5000/farms";
+
+async function addFarm() {
+    const farm_name = document.getElementById("farmName").value;
+    const location = document.getElementById("location").value;
+
+    await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            farm_name,
+            location,
+            owner_id: 1
+        })
+    });
+
+    alert("Farm Added");
+}
+
+async function loadFarms() {
+    const res = await fetch(API);
+    const data = await res.json();
+
+    let html = "";
+
+    data.forEach(f => {
+        html += `<li>${f.farm_name} - ${f.location}</li>`;
+    });
+
+    document.getElementById("list").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>

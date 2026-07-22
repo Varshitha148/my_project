@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Poultry Login</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .box {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            width: 300px;
+            text-align: center;
+        }
+
+        input, select {
+            width: 90%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            background: #22c55e;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <h2>🐔 Smart Poultry Login</h2>
+
+    <input id="phone" placeholder="Phone Number">
+    <input id="password" type="password" placeholder="Password">
+
+    <!-- LANGUAGE -->
+    <select id="lang">
+        <option value="en">English</option>
+        <option value="te">తెలుగు</option>
+    </select>
+
+    <button onclick="login()" id="btn">Login</button>
+
+    <p id="msg"></p>
+
+</div>
+
+<script>
+
+// ---------------- LOGIN FUNCTION ----------------
+async function login() {
+
+    const phone = document.getElementById("phone").value;
+    const password = document.getElementById("password").value;
+    const lang = document.getElementById("lang").value;
+
+    const msg = document.getElementById("msg");
+    const btn = document.getElementById("btn");
+
+    // validation
+    if (!phone || !password) {
+        msg.innerText = "❌ Please fill all fields";
+        return;
+    }
+
+    btn.innerText = "Loading...";
+    btn.disabled = true;
+
+    try {
+
+        const res = await fetch("http://localhost:5000/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone, password })
+        });
+
+        const data = await res.json();
+
+        if (data.message === "Login Success") {
+
+            // store session
+            localStorage.setItem("userId", data.user.id);
+            localStorage.setItem("lang", lang);
+
+            msg.innerText = "✅ Login Success";
+
+            setTimeout(() => {
+                window.location.href = "dashboard.html";
+            }, 1000);
+
+        } else {
+            msg.innerText = "❌ Invalid Login";
+        }
+
+    } catch (err) {
+        console.log(err);
+        msg.innerText = "❌ Server Error";
+    }
+
+    btn.innerText = "Login";
+    btn.disabled = false;
+}
+
+</script>
+
+</body>
+</html>
